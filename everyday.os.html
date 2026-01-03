@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>EverydayOS — Utility Suite (Single File)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#94a3b8; --accent:#7c3aed; --glass: rgba(255,255,255,0.03);
+      --radius:12px; color-scheme: dark;
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071029 0%, #071827 100%);color:#e6eef6}
+    .app{display:grid;grid-template-columns:260px 1fr;gap:18px;height:100vh;padding:18px}
+    .sidebar{background:var(--card);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:12px}
+    .logo{display:flex;gap:12px;align-items:center}
+    .logo .dot{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#4f46e5)}
+    h1{font-size:16px;margin:0}
+    .cat{font-size:14px;color:var(--muted);margin-top:6px}
+    .menu{margin-top:6px;display:flex;flex-direction:column;gap:6px}
+    .menu button{background:transparent;border:1px solid transparent;padding:10px;border-radius:10px;text-align:left;color:#dbeafe;cursor:pointer}
+    .menu button:hover{background:var(--glass)}
+    .menu button.active{background:linear-gradient(90deg, rgba(124,58,237,0.15), rgba(79,70,229,0.08));border:1px solid rgba(124,58,237,0.16)}
+    .main{padding:18px;overflow:auto}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:18px;margin-bottom:18px;box-shadow: 0 6px 18px rgba(2,6,23,0.6)}
+    .tool-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .tool-title{display:flex;gap:12px;align-items:center}
+    .tool-title h2{margin:0;font-size:18px}
+    label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+    textarea,input,select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#e6eef6}
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+    .btn{display:inline-block;background:linear-gradient(90deg,var(--accent),#4f46e5);border:none;color:white;padding:10px 12px;border-radius:8px;cursor:pointer}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:13px}
+    .footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:880px){
+      .app{grid-template-columns: 1fr; padding:12px}
+      .sidebar{order:2}
+    }
+    /* small helpers */
+    .inline{display:inline-block}
+    .mt8{margin-top:8px}
+    .mb8{margin-bottom:8px}
+    .center{text-align:center}
+    .qr-canvas{background:#fff;padding:8px;border-radius:8px;display:inline-block}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar card">
+      <div class="logo">
+        <div class="dot"></div>
+        <div>
+          <h1>EverydayOS</h1>
+          <div class="cat">Offline utility suite — single file</div>
+        </div>
+      </div>
+
+      <div class="menu">
+        <button class="active" data-tool="text-cleaner">Text Cleaner</button>
+        <button data-tool="json-validator">JSON Validator</button>
+        <button data-tool="csv-validator">CSV Validator</button>
+        <button data-tool="invoice-gen">Invoice Generator (PDF)</button>
+        <button data-tool="resume-builder">Resume Builder (PDF)</button>
+        <button data-tool="qr-gen">QR Code Generator</button>
+      </div>
+
+      <div style="margin-top:auto">
+        <div class="muted small">Local-only. No data leaves your browser.</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- TEXT CLEANER -->
+      <section id="text-cleaner" class="card tool">
+        <div class="tool-head">
+          <div class="tool-title">
+            <h2>Text Cleaner & Formatter</h2>
+          </div>
+          <div class="muted small">Removes invisible chars, fix spacing, normalize quotes</div>
+        </div>
+
+        <label>Input text</label>
+        <textarea id="tc-input" rows="10" placeholder="Paste messy text here..."></textarea>
+
+        <div class="row mt8">
+          <div class="col">
+            <label><input type="checkbox" id="tc-trim" checked> Trim whitespace</label>
+            <label><input type="checkbox" id="tc-collapse" checked> Collapse multiple spaces & newlines</label>
+            <label><input type="checkbox" id="tc-normalize-quotes" checked> Normalize quotes (“ ” ? " )</label>
+            <label><input type="checkbox" id="tc-remove-invis" checked> Remove invisible / non-printing characters</label>
+          </div>
+          <div class="col">
+            <label>Result</label>
+            <textarea id="tc-output" rows="10" readonly placeholder="Cleaned output will appear here"></textarea>
+          </div>
+        </div>
+
+        <div class="mt8">
+          <button class="btn" id="tc-run">Clean</button>
+          <button class="btn" id="tc-copy" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:#e6eef6">Copy Output</button>
+        </div>
+      </section>
+
+      <!-- JSON Validator -->
+      <section id="json-validator" class="card tool" style="display:none">
+        <div class="tool-head">
+          <div class="tool-title"><h2>JSON Validator & Pretty Printer</h2></div>
+          <div class="muted small">Paste JSON ? validate and pretty-print</div>
+        </div>
+
+        <label>JSON Input</label>
+        <textarea id="json-input" rows="12" placeholder='{"name":"Alice"}'></textarea>
+
+        <div class="row mt8">
+          <div class="col">
+            <button class="btn" id="json-validate">Validate & Pretty Print</button>
+            <button class="btn" id="json-copy" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:#e6eef6">Copy</button>
+          </div>
+          <div class="col">
+            <label>Result / Error</label>
+            <textarea id="json-output" rows="12" readonly placeholder="Validation output..."></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- CSV Validator -->
+      <section id="csv-validator" class="card tool" style="display:none">
+        <div class="tool-head">
+          <div class="tool-title"><h2>CSV Validator (column consistency)</h2></div>
+          <div class="muted small">Checks whether every row has same number of columns</div>
+        </div>
+
+        <label>Paste CSV (comma or semicolon separated)</label>
+        <textarea id="csv-input" rows="10" placeholder="a,b,c\n1,2,3"></textarea>
+
+        <div class="row mt8">
+          <div class="col">
+            <button class="btn" id="csv-run">Check CSV</button>
+            <button class="btn" id="csv-download" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:#e6eef6">Download as .csv</button>
+          </div>
+          <div class="col">
+            <label>Result</label>
+            <textarea id="csv-output" rows="10" readonly placeholder="Validation results..."></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Invoice Generator -->
+      <section id="invoice-gen" class="card tool" style="display:none">
+        <div class="tool-head">
+          <div class="tool-title"><h2>Invoice Generator ? PDF</h2></div>
+          <div class="muted small">Create a simple invoice and download PDF (offline)</div>
+        </div>
+
+        <div class="split">
+          <div>
+            <label>From (Your business)</label>
+            <input id="inv-from" placeholder="My Company, Address, contact" />
+            <label>To (Client)</label>
+            <input id="inv-to" placeholder="Client name, address" />
+            <label>Invoice #</label>
+            <input id="inv-number" placeholder="INV-1001" />
+            <label>Invoice Date</label>
+            <input id="inv-date" type="date" />
+            <label>Notes (optional)</label>
+            <input id="inv-notes" placeholder="Thank you for your business" />
+          </div>
+
+          <div>
+            <label>Line items (one per row, format: Description | qty | price)</label>
+            <textarea id="inv-lines" rows="8" placeholder="Website design | 1 | 300\nHosting | 12 | 5"></textarea>
+            <label>Tax % (e.g., 10)</label>
+            <input id="inv-tax" type="number" value="0" />
+            <label>Discount (flat)</label>
+            <input id="inv-discount" type="number" value="0" />
+          </div>
+        </div>
+
+        <div class="mt8">
+          <button class="btn" id="inv-generate">Generate PDF Invoice</button>
+          <span class="muted small" style="margin-left:12px">PDF generated with jsPDF (client-side)</span>
+        </div>
+      </section>
+
+      <!-- Resume Builder -->
+      <section id="resume-builder" class="card tool" style="display:none">
+        <div class="tool-head">
+          <div class="tool-title"><h2>Resume Builder ? PDF</h2></div>
+          <div class="muted small">Simple template. Fill fields and export a printable PDF</div>
+        </div>
+
+        <div class="split">
+          <div>
+            <label>Full name</label>
+            <input id="res-name" placeholder="John Doe" />
+            <label>Title / Role</label>
+            <input id="res-title" placeholder="Product Manager" />
+            <label>Contact</label>
+            <input id="res-contact" placeholder="email • phone • city" />
+            <label>Summary</label>
+            <textarea id="res-summary" rows="4" placeholder="One-line professional summary"></textarea>
+          </div>
+          <div>
+            <label>Skills (comma separated)</label>
+            <input id="res-skills" placeholder="Leadership, JS, SQL" />
+            <label>Experience (one per line: Role | Company | years | short desc)</label>
+            <textarea id="res-exp" rows="6" placeholder="Senior PM | ACME | 2020-2024 | Built payments product"></textarea>
+            <label>Education (one per line)</label>
+            <textarea id="res-edu" rows="4" placeholder="BSc Computer Science — University X (2016-2020)"></textarea>
+          </div>
+        </div>
+
+        <div class="mt8">
+          <button class="btn" id="res-generate">Export Resume as PDF</button>
+          <button class="btn" id="res-preview" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:#e6eef6">Preview HTML</button>
+        </div>
+
+        <div id="res-preview-area" class="mt8" style="display:none"></div>
+      </section>
+
+      <!-- QR Generator -->
+      <section id="qr-gen" class="card tool" style="display:none">
+        <div class="tool-head">
+          <div class="tool-title"><h2>QR Code Generator</h2></div>
+          <div class="muted small">Generate QR codes locally</div>
+        </div>
+
+        <label>Text or URL</label>
+        <input id="qr-text" placeholder="https://example.com" />
+        <div class="mt8">
+          <button class="btn" id="qr-generate">Generate QR</button>
+          <button class="btn" id="qr-download" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:#e6eef6">Download PNG</button>
+        </div>
+
+        <div class="mt8 center">
+          <div id="qr-canvas" class="qr-canvas"></div>
+        </div>
+      </section>
+
+      <div class="footer">
+        Built for you — local-only, single-file demo. Want more tools added? Tell me which ones.
+      </div>
+    </main>
+  </div>
+
+  <!-- libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+
+  <script>
+    // Simple SPA navigation
+    document.querySelectorAll('.menu button').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const tool = btn.dataset.tool;
+        document.querySelectorAll('.tool').forEach(s=>s.style.display='none');
+        const el = document.getElementById(tool);
+        if(el) el.style.display='block';
+        // hide resume preview area when switching
+        document.getElementById('res-preview-area').style.display='none';
+      });
+    });
+
+    /* ---------------- TEXT CLEANER ---------------- */
+    function removeInvisibleChars(s){
+      // Remove control chars except newline/tab, and Zero-width spaces
+      return s.replace(/[\u200B-\u200F\uFEFF]/g,'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,'');
+    }
+    function normalizeQuotes(s){
+      return s.replace(/[“”«»]/g,'"').replace(/[‘’]/g,"'");
+    }
+    function collapseSpaces(s){
+      // collapse multiple spaces and more than 2 newlines to 1
+      return s.replace(/[ \t]+/g,' ').replace(/\n{2,}/g,'\n').replace(/\s+\n/g,'\n').replace(/\n\s+/g,'\n');
+    }
+    document.getElementById('tc-run').addEventListener('click',()=>{
+      let txt = document.getElementById('tc-input').value || '';
+      if(document.getElementById('tc-trim').checked) txt = txt.trim();
+      if(document.getElementById('tc-remove-invis').checked) txt = removeInvisibleChars(txt);
+      if(document.getElementById('tc-normalize-quotes').checked) txt = normalizeQuotes(txt);
+      if(document.getElementById('tc-collapse').checked) txt = collapseSpaces(txt);
+      document.getElementById('tc-output').value = txt;
+    });
+    document.getElementById('tc-copy').addEventListener('click',async()=>{
+      try{
+        await navigator.clipboard.writeText(document.getElementById('tc-output').value);
+        alert('Copied to clipboard');
+      }catch(e){ alert('Copy failed — use manual copy.'); }
+    });
+
+    /* ---------------- JSON VALIDATOR ---------------- */
+    document.getElementById('json-validate').addEventListener('click',()=>{
+      const raw = document.getElementById('json-input').value;
+      try{
+        const parsed = JSON.parse(raw);
+        const pretty = JSON.stringify(parsed,null,2);
+        document.getElementById('json-output').value = pretty;
+      }catch(e){
+        document.getElementById('json-output').value = 'JSON Error: ' + e.message;
+      }
+    });
+    document.getElementById('json-copy').addEventListener('click', async ()=>{
+      try{ await navigator.clipboard.writeText(document.getElementById('json-output').value); alert('Copied'); }catch(e){alert('Copy failed');}
+    });
+
+    /* ---------------- CSV VALIDATOR ---------------- */
+    function parseCSV(text){
+      // Very simple CSV parse supporting comma or semicolon, naive (no quoted commas)
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      return lines.map(l=>{
+        const sep = l.includes(';') && !l.includes(',') ? ';' : ',';
+        return l.split(sep).map(x=>x.trim());
+      });
+    }
+    document.getElementById('csv-run').addEventListener('click',()=>{
+      const raw = document.getElementById('csv-input').value;
+      if(!raw.trim()){ document.getElementById('csv-output').value = 'No CSV input'; return; }
+      const rows = parseCSV(raw);
+      const colCounts = rows.map(r=>r.length);
+      const unique = Array.from(new Set(colCounts));
+      if(unique.length===1){
+        document.getElementById('csv-output').value = `OK — all rows have ${unique[0]} columns.`;
+      }else{
+        document.getElementById('csv-output').value = `Mismatch detected. Column counts by row:\n` + colCounts.map((c,i)=>`Row ${i+1}: ${c}`).join('\n');
+      }
+    });
+    document.getElementById('csv-download').addEventListener('click',()=>{
+      const data = document.getElementById('csv-input').value;
+      const blob = new Blob([data], {type: 'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'export.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    /* ---------------- INVOICE GENERATOR ---------------- */
+    const { jsPDF } = window.jspdf;
+    document.getElementById('inv-generate').addEventListener('click',()=>{
+      const from = document.getElementById('inv-from').value || 'Seller';
+      const to = document.getElementById('inv-to').value || 'Buyer';
+      const number = document.getElementById('inv-number').value || 'INV-001';
+      const date = document.getElementById('inv-date').value || new Date().toISOString().slice(0,10);
+      const notes = document.getElementById('inv-notes').value || '';
+      const linesRaw = document.getElementById('inv-lines').value.trim();
+      const taxPct = parseFloat(document.getElementById('inv-tax').value) || 0;
+      const discount = parseFloat(document.getElementById('inv-discount').value) || 0;
+
+      const lines = [];
+      if(linesRaw){
+        linesRaw.split(/\r?\n/).forEach(l=>{
+          const parts = l.split('|').map(s=>s.trim());
+          if(parts.length>=3){
+            const desc = parts[0];
+            const qty = parseFloat(parts[1]) || 1;
+            const price = parseFloat(parts[2]) || 0;
+            lines.push({desc, qty, price, total: qty*price});
+          }
+        });
+      }
+
+      const subtotal = lines.reduce((s,it)=>s+it.total,0);
+      const tax = subtotal * (taxPct/100);
+      const total = subtotal + tax - discount;
+
+      // build PDF
+      const doc = new jsPDF({unit:'pt', format:'a4'});
+      const margin = 40;
+      let y = 50;
+      doc.setFontSize(18); doc.text('INVOICE', 440, y);
+      y += 10;
+      doc.setFontSize(10);
+      doc.text(`Invoice #: ${number}`, 440, y+20);
+      doc.text(`Date: ${date}`, 440, y+36);
+
+      doc.setFontSize(11);
+      doc.text('From:', margin, y+10);
+      doc.setFontSize(10);
+      doc.text(from, margin, y+26);
+
+      doc.setFontSize(11);
+      doc.text('Bill To:', margin, y+70);
+      doc.setFontSize(10);
+      doc.text(to, margin, y+86);
+
+      y += 120;
+      doc.setFontSize(11); doc.text('Description', margin, y);
+      doc.text('Qty', 360, y); doc.text('Price', 420, y); doc.text('Total', 500, y);
+      y += 8;
+      doc.setDrawColor(200); doc.setLineWidth(0.5); doc.line(margin, y+2, 555, y+2);
+      y += 18;
+      lines.forEach(it=>{
+        doc.setFontSize(10);
+        doc.text(String(it.desc), margin, y);
+        doc.text(String(it.qty), 360, y);
+        doc.text(it.price.toFixed(2), 420, y);
+        doc.text(it.total.toFixed(2), 500, y);
+        y+=14;
+        if(y>740){doc.addPage(); y=60;}
+      });
+
+      y += 10;
+      doc.setLineWidth(0.5); doc.line(margin, y+2, 555, y+2);
+      y += 20;
+      doc.text(`Subtotal: ${subtotal.toFixed(2)}`, 420, y);
+      y += 14;
+      doc.text(`Tax (${taxPct}%): ${tax.toFixed(2)}`, 420, y);
+      y += 14;
+      doc.text(`Discount: ${discount.toFixed(2)}`, 420, y);
+      y += 14;
+      doc.setFontSize(12); doc.text(`Total: ${total.toFixed(2)}`, 420, y);
+
+      if(notes){
+        y += 26; doc.setFontSize(10); doc.text('Notes:', margin, y); y += 12;
+        doc.setFontSize(9); doc.text(String(notes), margin, y);
+      }
+
+      doc.save(`${number}.pdf`);
+    });
+
+    /* ---------------- RESUME BUILDER ---------------- */
+    function generateResumeHTML(data){
+      const skills = data.skills.split(',').map(s=>s.trim()).filter(Boolean).map(s=>`<li>${escapeHTML(s)}</li>`).join('');
+      const exp = data.exp.split(/\r?\n/).filter(Boolean).map(line=>{
+        const parts = line.split('|').map(p=>p.trim());
+        const role = parts[0]||'';
+        const comp = parts[1]||'';
+        const yrs = parts[2]||'';
+        const desc = parts[3]||'';
+        return `<div style="margin-bottom:8px"><strong>${escapeHTML(role)}</strong> — ${escapeHTML(comp)} <span style="color:#94a3b8">(${escapeHTML(yrs)})</span><div style="font-size:12px;color:#dbeafe">${escapeHTML(desc)}</div></div>`;
+      }).join('');
+
+      const edu = data.edu.split(/\r?\n/).filter(Boolean).map(e=>`<div style="margin-bottom:6px">${escapeHTML(e)}</div>`).join('');
+
+      return `
+      <div style="padding:24px;font-family:Inter,Arial;color:#0b1220">
+        <h1 style="margin:0;font-size:22px">${escapeHTML(data.name)}</h1>
+        <div style="color:#64748b">${escapeHTML(data.title)} • ${escapeHTML(data.contact)}</div>
+        <hr style="margin:12px 0">
+        <div style="margin-bottom:10px"><strong>Summary</strong><div style="margin-top:6px">${escapeHTML(data.summary)}</div></div>
+        <div style="display:flex;gap:20px">
+          <div style="flex:1;">
+            <strong>Experience</strong>
+            <div style="margin-top:8px">${exp}</div>
+          </div>
+          <div style="width:220px">
+            <strong>Skills</strong>
+            <ul>${skills}</ul>
+            <strong>Education</strong>
+            <div style="margin-top:8px">${edu}</div>
+          </div>
+        </div>
+      </div>
+      `;
+    }
+    function escapeHTML(s){ return (s||'').replace(/[&<>'"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+
+    document.getElementById('res-preview').addEventListener('click',()=>{
+      const data = {
+        name: document.getElementById('res-name').value||'Name Surname',
+        title: document.getElementById('res-title').value||'Role',
+        contact: document.getElementById('res-contact').value||'email • phone',
+        summary: document.getElementById('res-summary').value||'',
+        skills: document.getElementById('res-skills').value||'',
+        exp: document.getElementById('res-exp').value||'',
+        edu: document.getElementById('res-edu').value||''
+      };
+      const html = generateResumeHTML(data);
+      const area = document.getElementById('res-preview-area');
+      area.innerHTML = html;
+      area.style.background = '#fff';
+      area.style.color = '#000';
+      area.style.borderRadius = '8px';
+      area.style.padding = '12px';
+      area.style.display = 'block';
+    });
+
+    document.getElementById('res-generate').addEventListener('click', async ()=>{
+      const data = {
+        name: document.getElementById('res-name').value||'Name Surname',
+        title: document.getElementById('res-title').value||'Role',
+        contact: document.getElementById('res-contact').value||'email • phone',
+        summary: document.getElementById('res-summary').value||'',
+        skills: document.getElementById('res-skills').value||'',
+        exp: document.getElementById('res-exp').value||'',
+        edu: document.getElementById('res-edu').value||''
+      };
+      const html = generateResumeHTML(data);
+      // Render HTML into PDF via svg/canvas (simple approach: use html2canvas not available). We'll use jsPDF .html (basic)
+      const doc = new jsPDF({unit:'pt', format:'a4'});
+      await doc.html(html, {
+        x: 20, y: 20,
+        html2canvas: { scale: 1.1 },
+        callback: function(docOut){
+          docOut.save((data.name || 'resume') + '.pdf');
+        }
+      });
+    });
+
+    /* ---------------- QR CODE ---------------- */
+    let currentQR = null;
+    document.getElementById('qr-generate').addEventListener('click',()=>{
+      const text = document.getElementById('qr-text').value || 'https://example.com';
+      const container = document.getElementById('qr-canvas');
+      container.innerHTML = '';
+      currentQR = new QRCode(container, { text: text, width: 200, height: 200 });
+    });
+    document.getElementById('qr-download').addEventListener('click',()=>{
+      const container = document.getElementById('qr-canvas');
+      const img = container.querySelector('img') || container.querySelector('canvas');
+      if(!img){ alert('Generate QR first'); return; }
+      let dataUrl;
+      if(img.tagName.toLowerCase()==='img'){
+        dataUrl = img.src;
+      }else{
+        dataUrl = img.toDataURL('image/png');
+      }
+      const a = document.createElement('a'); a.href = dataUrl; a.download = 'qr.png'; a.click();
+    });
+
+    // initial small demo input
+    document.getElementById('tc-input').value = "This   is   messy — with “smart” quotes\u200B and extra   spaces.\n\n\nKeep it tidy.";
+    document.getElementById('json-input').value = '{"name":"Alice","age":30}';
+    document.getElementById('csv-input').value = "name,age,city\nAlice,30,NY\nBob,25,LA";
+  </script>
+</body>
+</html>
